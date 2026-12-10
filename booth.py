@@ -31,6 +31,13 @@ CAMERA_UPSIDE_DOWN = True      # cable looped backwards -> module mounted 180°
 PRINTER_ENABLED = True         # VRETTI V330M attached over USB
 WEBCAM_INDEX    = 0            # which webcam to use for the fallback backend
 
+# Mock run (no camera, no printer, mouse cursor visible) for testing on a laptop:
+#   BOOTH_MOCK=1 python3 booth.py      then open http://localhost:8000
+MOCK = os.environ.get("BOOTH_MOCK") == "1"
+if MOCK:
+    CAMERA_ENABLED = PRINTER_ENABLED = False
+SHOW_CURSOR = MOCK or os.environ.get("BOOTH_CURSOR") == "1"
+
 VENDOR_ID   = 0x1fc9           # VRETTI V330M over USB, from `lsusb`
 PRODUCT_ID  = 0x2016
 
@@ -40,7 +47,7 @@ DITHER      = "atkinson"       # "floyd" (fast) | "atkinson" (better, ~3x slower
 PRINT_CHUNK = 64               # rows sent to the printer at a time
 PRINT_ROWS_PER_S = 500         # pacing; lower it if receipts still glitch
 
-THEME       = os.environ.get("BOOTH_THEME", "walsh203")  # "hatchery" | "walsh203"
+THEME       = os.environ.get("BOOTH_THEME", "walsh203_snow")  # "walsh203_snow" | "walsh203" | "walsh203_xmas" | "hatchery"
 T           = THEMES[THEME]            # UI page + strip text, see themes.py
 CAPTION     = T["caption"]             # written on the polaroid top
 HANDLE      = T["handle"]              # next to the logo in the chin
@@ -429,7 +436,8 @@ def stream_route():
 def config():
     return jsonify(strip_shots=STRIP_SHOTS,
                    mock=not PRINTER_ENABLED,
-                   camera=CAMERA_ENABLED)
+                   camera=CAMERA_ENABLED,
+                   cursor=SHOW_CURSOR)
 
 
 @app.route("/reset", methods=["POST"])

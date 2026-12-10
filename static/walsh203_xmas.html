@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Walsh203 · if it aint snowin</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:none}
+  :root{
+    --sky:#bfe2f6;         /* icy light blue */
+    --sky-lite:#eaf7fe;    /* centre glow */
+    --sky-deep:#8ec6e8;
+    --navy:#1f4e79;        /* text on the light background */
+    --cran:#b0122a;        /* cranberry red, matches print ink */
+    --cran-deep:#6e0a1a;
+    --cream:#fff7e8;       /* snow / paper */
+    --gold:#f3c25a;
+    --frost:#e3f1ff;
+    --cane:repeating-linear-gradient(45deg,var(--cran) 0 1.3vmin,
+                                     var(--cream) 1.3vmin 2.6vmin);
+  }
+  @font-face{font-family:'Titan One';
+             src:url('/fonts/TitanOne.ttf') format('truetype')}
+  :root{--display:'Titan One',ui-rounded,'Arial Rounded MT Bold',sans-serif}
+  html,body{height:100%;overflow:hidden}
+  body{color:var(--navy);
+       background:radial-gradient(ellipse at 50% 38%,var(--sky-lite) 0%,
+                                  var(--sky) 55%,var(--sky-deep) 100%);
+       font-family:ui-rounded,'SF Pro Rounded','Hiragino Maru Gothic ProN',
+                   'Arial Rounded MT Bold','Varela Round','Quicksand',sans-serif}
+
+  /* ---- global decor layers (behind the screens) ---- */
+  #snow{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+  #snow i{position:absolute;top:-4vh;border-radius:50%;background:#fff;
+          box-shadow:0 0 .4vmin rgba(31,78,121,.35);
+          animation:fall linear infinite;will-change:transform}
+  @keyframes fall{from{transform:translate3d(0,0,0)}
+                  to{transform:translate3d(var(--dx),112vh,0)}}
+  /* a soft snowbank along the bottom */
+  #bank{position:absolute;left:-5vw;right:-5vw;bottom:-6vh;height:14vh;z-index:1;
+        pointer-events:none;background:#fff;opacity:.95;
+        border-radius:50% 50% 0 0 / 100% 100% 0 0;
+        box-shadow:-30vw 3vh 0 -2vh var(--frost),30vw 2vh 0 -2vh var(--frost)}
+
+  /* ---- string of lights across the top ---- */
+  #lights{position:absolute;top:0;left:0;right:0;height:11vh;z-index:1;
+          pointer-events:none}
+  #lights svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  #lights b{position:absolute;width:1.8vmin;height:2.8vmin;margin-left:-.9vmin;
+            border-radius:50% 50% 50% 50% / 40% 40% 60% 60%;
+            background:var(--c);box-shadow:0 0 1.8vmin .3vmin var(--c);
+            animation:twinkle 1.6s ease-in-out infinite alternate}
+  #lights b::before{content:"";position:absolute;top:-.8vmin;left:.45vmin;
+                    width:.9vmin;height:1vmin;border-radius:.2vmin;background:#2c3a33}
+  @keyframes twinkle{from{opacity:1}to{opacity:.35}}
+
+  .screen{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;
+          align-items:center;justify-content:center}
+  .screen.on{display:flex;animation:screenIn .45s ease-out}
+  @keyframes screenIn{from{opacity:0;transform:translateY(1.6vh)}
+                      to{opacity:1;transform:none}}
+
+  .simbadge{position:absolute;top:1.2vmin;left:0;right:0;z-index:6;
+            text-align:center;font-size:1.8vmin;letter-spacing:.18em;
+            color:var(--navy);opacity:.45}
+  body:not(.nocam) .simbadge{display:none}
+
+  .title{font-family:var(--display);font-weight:400;text-transform:lowercase;
+         color:var(--cran);letter-spacing:.01em;line-height:.95;text-align:center;
+         text-shadow:0 .6vmin 0 #fff,0 1.2vmin 2vmin rgba(31,78,121,.25)}
+
+  /* ---- attract ---- */
+  #attract{gap:2vh;padding-top:6vh}
+  #attract .title{font-size:11vmin}
+  #attract .heroWrap{position:relative}
+  #attract .hero{width:min(90vw,62vh);max-height:60vh;object-fit:contain;display:block;
+                 transform-origin:bottom center;
+                 filter:drop-shadow(0 2vh 3vh rgba(31,78,121,.35));
+                 animation:rock 3.4s ease-in-out infinite}
+  @keyframes rock{0%,100%{transform:rotate(-1.2deg)}
+                  50%{transform:rotate(1.2deg)}}
+  #attract .tap{font-family:var(--display);color:var(--cream);font-size:4.6vmin;
+                letter-spacing:.06em;text-transform:uppercase;
+                background:var(--cran);border-radius:999px;padding:1.6vmin 5vmin;
+                box-shadow:0 .8vmin 0 var(--cran-deep);
+                animation:pulse 2.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.75;transform:scale(1)}
+                   50%{opacity:1;transform:scale(1.06)}}
+
+  /* ---- mode picker ---- */
+  #pick{gap:5vh}
+  #pick .title{font-size:8.5vmin}
+  #pick .cards{display:flex;gap:4vw;padding:0 4vw;width:100%}
+  .cane{border:1.3vmin solid transparent;
+        background:linear-gradient(var(--cream),var(--cream)) padding-box,
+                   var(--cane) border-box}
+  #pick .card{flex:1;position:relative;border-radius:3vmin;padding:3vmin 2.4vmin;
+              display:flex;flex-direction:column;align-items:center;gap:2.6vmin;
+              box-shadow:0 1.6vh 4vh rgba(31,78,121,.3)}
+  #pick .card:nth-child(1){rotate:-1.5deg}
+  #pick .card:nth-child(2){rotate:1.5deg}
+  /* a gold bow on top of each "present" */
+  #pick .card .bow{position:absolute;top:-4.2vmin;left:50%;width:12vmin;height:6vmin;
+                   translate:-50% 0}
+  #pick .card .bow::before,#pick .card .bow::after{
+      content:"";position:absolute;top:0;width:5.6vmin;height:5.6vmin;
+      background:var(--gold);border:.6vmin solid #c9962e;border-radius:50% 50% 10% 50%}
+  #pick .card .bow::before{left:0;rotate:-20deg}
+  #pick .card .bow::after{right:0;rotate:110deg}
+  #pick .card .pic{height:32vh;width:100%;display:flex;
+                   align-items:center;justify-content:center}
+  #pick .card .pic img{max-height:100%;max-width:100%;object-fit:contain}
+  #pick .card .photo img{box-shadow:0 .6vh 1.6vh rgba(0,0,0,.18);
+                         transform:rotate(-2deg)}
+  #pick .card .label{font-family:var(--display);color:var(--navy);
+                     font-size:5.4vmin;text-transform:uppercase}
+  #pick .card .choose{font-family:var(--display);font-size:3vmin;
+                      text-transform:uppercase;letter-spacing:.04em;
+                      background:var(--cran);color:var(--cream);border-radius:999px;
+                      padding:1.8vmin 4vmin;white-space:nowrap;
+                      box-shadow:0 .6vmin 0 var(--cran-deep)}
+  /* each half of the screen is tappable, not just the card */
+  #pick .zone{position:absolute;top:0;bottom:0;width:50%;z-index:3}
+  #pick .zone[data-mode="single"]{left:0}
+  #pick .zone[data-mode="strip"]{right:0}
+
+  /* ---- session ---- */
+  #shoot{gap:2.4vmin}
+  /* live preview cropped to the exact print aspect, in a candy-cane frame */
+  .pframe{padding:1.4vmin;border-radius:2.4vmin;
+          box-shadow:0 14px 36px rgba(31,78,121,.3)}
+  .pframe img{display:block;object-fit:cover;transform:scaleX(-1);
+              border-radius:1.2vmin}
+  .pframe.single img{width:min(70vw,42vh);aspect-ratio:4/5}
+  .pframe.strip  img{width:min(80vw,64vh);aspect-ratio:4/3}
+  body.nocam .pframe img{visibility:hidden}
+  #shoot .cue{font-family:var(--display);font-size:3.6vmin;color:var(--navy);
+              letter-spacing:.1em;text-transform:uppercase;min-height:4.6vmin}
+  #shoot .count{font-family:var(--display);font-size:13vmin;line-height:1;
+                color:var(--cran);min-height:13vmin;
+                text-shadow:0 .8vmin 0 #fff}
+  #shoot .count.pop{animation:countpop .5s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes countpop{0%{transform:scale(.3);opacity:0}
+                      100%{transform:scale(1);opacity:1}}
+  #shoot .pips{position:absolute;bottom:9vh;left:0;right:0;z-index:3;
+               display:flex;gap:2.4vmin;justify-content:center}
+  /* pips are little ornaments that light up */
+  #shoot .pips b{width:3vmin;height:3vmin;border-radius:50%;
+                 border:.4vmin solid var(--navy);background:rgba(31,78,121,.12)}
+  #shoot .pips b.done{background:var(--cran);border-color:var(--cran);
+                      box-shadow:0 0 1.4vmin var(--cran)}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:7;
+         pointer-events:none}
+  .flash.go{animation:pop .45s ease-out}
+  @keyframes pop{0%{opacity:.95}100%{opacity:0}}
+
+  /* ---- review (keep or retake) ---- */
+  #review{gap:3.5vmin}
+  #review .title{font-size:6.4vmin}
+  .polaroid{background:var(--cream);padding:1.8vmin 1.8vmin 0;border-radius:.9vmin;
+            transform:rotate(-1.5deg);position:relative;
+            box-shadow:0 14px 36px rgba(31,78,121,.35)}
+  .polaroid img{display:block;object-fit:cover}
+  .polaroid.single img{width:min(70vw,40vh);aspect-ratio:4/5}
+  .polaroid.strip  img{width:min(80vw,52vh);aspect-ratio:4/3}
+  .polaroid .pcap{font-family:var(--display);color:var(--cran);
+                  text-align:center;font-size:3.8vmin;letter-spacing:.06em;
+                  text-transform:uppercase;padding:2.2vmin 0 2.6vmin}
+  /* a strip of tape holding it up */
+  .polaroid::before{content:"";position:absolute;top:-2vmin;left:50%;width:14vmin;
+                    height:4vmin;translate:-50% 0;rotate:3deg;opacity:.9;
+                    background:var(--cane)}
+  .rbtns{display:flex;gap:4vmin}
+  .btn{font-family:var(--display);font-size:3.4vmin;letter-spacing:.06em;
+       text-transform:uppercase;border-radius:999px;padding:2vmin 6vmin}
+  .btn.ghost{color:var(--cran);border:.5vmin solid var(--cran);background:rgba(255,255,255,.6)}
+  .btn.ghost:active{background:#fff}
+  .btn.solid{background:var(--cran);color:var(--cream);border:.5vmin solid var(--cran);
+             box-shadow:0 .7vmin 0 var(--cran-deep)}
+  .btn.solid:active{translate:0 .5vmin;box-shadow:0 .2vmin 0 var(--cran-deep)}
+
+  /* ---- photos ready ---- */
+  #done{gap:2.6vmin;padding-top:7vh}
+  #done .title{font-size:5.4vmin}
+  .paper{border-radius:2vmin;padding:1.2vmin;
+         box-shadow:0 12px 32px rgba(31,78,121,.3)}
+  .paper img{max-height:62vh;max-width:84vw;display:block;
+             border-radius:1vmin;image-rendering:pixelated}
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+<div id="snow"></div>
+<div id="bank"></div>
+<div id="lights"></div>
+<div class="simbadge">SIMULATED CAMERA</div>
+
+<div class="screen on" id="attract">
+  <div class="title">if it aint<br>snowin</div>
+  <div class="heroWrap">
+    <img class="hero" src="/walsh203/attract.png" alt="Walsh203">
+  </div>
+  <div class="tap">tap to start</div>
+</div>
+
+<div class="screen" id="pick">
+  <div class="title">pick ur present</div>
+  <div class="cards">
+    <div class="card cane">
+      <div class="bow"></div>
+      <div class="pic photo"><img src="/walsh203/photo.png" alt=""></div>
+      <div class="label">photo</div>
+      <div class="choose">choose photo</div>
+    </div>
+    <div class="card cane">
+      <div class="bow"></div>
+      <div class="pic"><img src="/walsh203/strip.png" alt=""></div>
+      <div class="label">strip</div>
+      <div class="choose">choose strip</div>
+    </div>
+  </div>
+  <div class="zone" data-mode="single"></div>
+  <div class="zone" data-mode="strip"></div>
+</div>
+
+<div class="screen" id="shoot">
+  <div class="pframe cane" id="pframe"><img id="cam" src="/stream.mjpg" alt=""></div>
+  <div class="cue" id="cue"></div>
+  <div class="count" id="count"></div>
+  <div class="pips" id="pips"></div>
+</div>
+
+<div class="screen" id="review">
+  <div class="title">if it aint snowin</div>
+  <div class="polaroid">
+    <img id="lastShot" alt="">
+    <div class="pcap">love it?</div>
+  </div>
+  <div class="rbtns">
+    <div class="btn ghost" id="retakeBtn">retake</div>
+    <div class="btn solid" id="keepBtn">keep it!</div>
+  </div>
+</div>
+
+<div class="screen" id="done">
+  <div class="title">if it aint snowin…</div>
+  <div class="paper cane"><img id="receipt" alt=""></div>
+  <div class="btn solid" id="returnBtn">return</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const show = id => document.querySelectorAll('.screen')
+                     .forEach(s => s.classList.toggle('on', s.id === id));
+const post = (url, body) => fetch(url, {
+  method:'POST', headers:{'Content-Type':'application/json'},
+  body: JSON.stringify(body || {})
+}).then(r => r.json());
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* ---------------- decor ---------------- */
+// falling snow — plain dots, transform-only animation so the Pi keeps up
+(function snow(){
+  const N = 55, box = $('snow');
+  for (let i = 0; i < N; i++){
+    const f = document.createElement('i');
+    const s = rnd(.5, 1.6);
+    f.style.cssText =
+      `left:${rnd(-5, 100)}vw;width:${s}vmin;height:${s}vmin;` +
+      `opacity:${rnd(.45, .95).toFixed(2)};--dx:${rnd(-8, 8).toFixed(1)}vw;` +
+      `animation-duration:${rnd(9, 18).toFixed(1)}s;` +
+      `animation-delay:-${rnd(0, 18).toFixed(1)}s`;
+    box.appendChild(f);
+  }
+})();
+
+// string of lights: a sagging wire with bulbs hanging off it
+function lights(){
+  const box = $('lights'), W = innerWidth, H = box.clientHeight;
+  const swags = Math.max(4, Math.round(W / 260)), seg = W / swags;
+  const sag = H * .55, top = H * .12, per = 3;
+  const colors = ['#ff3b4e', '#f3c25a', '#36d17a', '#4fa9ff', '#ff7ad1'];
+  let d = `M 0 ${top}`, html = '', k = 0;
+  for (let i = 0; i < swags; i++){
+    const x0 = i * seg, x1 = x0 + seg;
+    d += ` Q ${x0 + seg / 2} ${top + sag * 2} ${x1} ${top}`;
+    for (let j = 1; j <= per; j++){
+      const t = j / (per + 1);
+      const x = x0 + seg * t;
+      const y = top + 4 * sag * t * (1 - t);   // point on the quadratic swag
+      html += `<b style="left:${x}px;top:${y + 4}px;--c:${colors[k % 5]};` +
+              `animation-delay:-${(k * .37) % 1.6}s"></b>`;
+      k++;
+    }
+  }
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">` +
+    `<path d="${d}" fill="none" stroke="#2c3a33" stroke-width="3"/></svg>` + html;
+}
+lights();
+addEventListener('resize', lights);
+
+/* ---------------- booth flow (same as walsh203.html) ---------------- */
+let CFG = {strip_shots: 3, mock: true, camera: false};
+let busy = false;
+let reviewChoice = null;
+let returnHome = null;
+
+fetch('/config').then(r => r.json()).then(c => {
+  CFG = c;
+  document.body.classList.toggle('nocam', !c.camera);
+  if (c.cursor) document.head.insertAdjacentHTML('beforeend', '<style>*{cursor:auto!important}</style>');
+}).catch(() => document.body.classList.add('nocam'));
+
+// dev helper: /?screen=review jumps straight to a screen for styling
+const dbgScreen = new URLSearchParams(location.search).get('screen');
+if (dbgScreen){
+  if (dbgScreen === 'review'){
+    $('lastShot').src = '/last.jpg';
+    document.querySelector('.polaroid').classList.add(
+      new URLSearchParams(location.search).get('mode') || 'single');
+  }
+  if (dbgScreen === 'done') $('receipt').src = '/receipts/bc522081c1e6.png';
+  if (dbgScreen === 'shoot'){
+    $('pframe').classList.add(
+      new URLSearchParams(location.search).get('mode') || 'single');
+    setCount(2); $('cue').textContent = 'get ready!'; pips(3, 1);
+  }
+  show(dbgScreen);
+}
+
+function pips(n, done){
+  $('pips').innerHTML = Array.from({length:n},
+    (_, i) => `<b class="${i < done ? 'done' : ''}"></b>`).join('');
+}
+
+function setCount(t){
+  const c = $('count');
+  c.textContent = t;
+  if (t !== ''){ c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+}
+
+async function session(mode){
+  const n = mode === 'strip' ? CFG.strip_shots : 1;
+  await post('/reset');
+  const aspect = mode === 'strip' ? 'strip' : 'single';
+  $('pframe').className = 'pframe cane ' + aspect;
+  document.querySelector('.polaroid').className = 'polaroid ' + aspect;
+  show('shoot');
+  pips(n, 0);
+
+  shots: for (let i = 0; i < n; i++){
+    while (true){
+      if (n > 1){ $('cue').textContent = `photo ${i+1} of ${n}`; await sleep(900); }
+      for (let k = 3; k > 0; k--){
+        setCount(k);
+        $('cue').textContent = k === 3 ? 'get ready!' : '';
+        await sleep(1000);
+      }
+      setCount(''); $('cue').textContent = '';
+      await sleep(120);
+
+      const r = await post('/capture');
+      $('flash').classList.add('go');
+      setTimeout(() => $('flash').classList.remove('go'), 460);
+      if (!r.ok){ $('cue').textContent = 'camera error'; await sleep(3000); break shots; }
+
+      $('lastShot').src = '/last.jpg?t=' + Date.now();
+      show('review');
+      const keep = await new Promise(res => { reviewChoice = res; });
+      reviewChoice = null;
+      show('shoot');
+      if (keep) break;
+      await post('/undo');
+    }
+
+    pips(n, i + 1);
+    if (i < n - 1) await sleep(700);       // beat between shots — tune this
+  }
+
+  setCount('');
+  $('cue').textContent = CFG.mock ? 'wrapping it up…' : 'printing…';
+
+  try{
+    const j = await post('/print', { mode });
+    if (!j.ok) throw new Error(j.error || 'print failed');
+    $('receipt').src = j.receipt + '?t=' + Date.now();
+    show('done');
+    await new Promise(res => { returnHome = res; });   // stay until "return"
+    returnHome = null;
+  }catch(e){
+    $('cue').textContent = 'something went wrong';
+    await sleep(3500);
+  }
+
+  show('attract');
+  busy = false;
+}
+
+$('keepBtn').addEventListener('click', () => reviewChoice && reviewChoice(true));
+$('retakeBtn').addEventListener('click', () => reviewChoice && reviewChoice(false));
+$('returnBtn').addEventListener('click', ev => {
+  ev.stopPropagation();               // same tap must not also hit the
+  returnHome && returnHome();         // attract-screen "tap to start" handler
+});
+
+document.addEventListener('click', ev => {
+  if (busy) return;
+
+  const zone = ev.target.closest('.zone');
+  if (zone && $('pick').classList.contains('on')){
+    busy = true;
+    session(zone.dataset.mode);
+    return;
+  }
+  if ($('attract').classList.contains('on')){ show('pick'); return; }
+});
+</script>
+</body>
+</html>

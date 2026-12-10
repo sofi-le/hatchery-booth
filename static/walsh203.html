@@ -202,6 +202,7 @@ let returnHome = null;
 fetch('/config').then(r => r.json()).then(c => {
   CFG = c;
   document.body.classList.toggle('nocam', !c.camera);
+  if (c.cursor) document.head.insertAdjacentHTML('beforeend', '<style>*{cursor:auto!important}</style>');
 }).catch(() => document.body.classList.add('nocam'));
 
 // dev helper: /?screen=review jumps straight to a screen for styling

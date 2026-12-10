@@ -21,4 +21,20 @@ THEMES = {
         "logo":    None,
         "ink":     (123, 16, 34),              # BC maroon, matches the UI
     },
+    "walsh203_xmas": {
+        "page":    "walsh203_xmas.html",
+        "caption": "Walsh203",
+        "handle":  "if it aint snowin",
+        "credit":  "built by @s.ofile !",
+        "logo":    None,
+        "ink":     (176, 18, 42),              # cranberry red, matches the UI
+    },
+    "walsh203_snow": {                          # the red Walsh203 look + snow + a tree
+        "page":    "walsh203_snow.html",
+        "caption": "Walsh203",
+        "handle":  "ho ho ho hoho",
+        "credit":  "built by @s.ofile !",
+        "logo":    None,
+        "ink":     (123, 16, 34),              # BC maroon, matches the UI
+    },
 }
