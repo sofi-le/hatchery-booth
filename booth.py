@@ -29,7 +29,7 @@ from themes import THEMES
 CAMERA_ENABLED  = True         # picamera2 on the Pi, else any USB/built-in webcam
 CAMERA_UPSIDE_DOWN = True      # cable looped backwards -> module mounted 180°
 PRINTER_ENABLED = True         # VRETTI V330M attached over USB
-WEBCAM_INDEX    = 0            # which webcam to use for the fallback backend
+WEBCAM_INDEX    = int(os.environ.get("BOOTH_WEBCAM", "0"))  # fallback webcam (/dev/videoN)
 
 # Mock run (no camera, no printer, mouse cursor visible) for testing on a laptop:
 #   BOOTH_MOCK=1 python3 booth.py      then open http://localhost:8000
@@ -147,10 +147,13 @@ if CAMERA_ENABLED:
         try:
             import cv2
             _cap = cv2.VideoCapture(WEBCAM_INDEX)
+            # MJPG: USB webcams only reach 1080p at a usable frame rate in MJPG
+            _cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
             _cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
             _cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
             if not _cap.isOpened():
                 raise RuntimeError("webcam did not open")
+            print("using webcam", WEBCAM_INDEX)
             stream = StreamOutput()
 
             def _pump():
